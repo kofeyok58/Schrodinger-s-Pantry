@@ -169,7 +169,7 @@
                     android:background="@drawable/bg_chip_active"
                     android:gravity="center"
                     android:paddingHorizontal="20dp"
-                    android:text="Все · 5"
+                    android:text="Все"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
                     android:textStyle="bold"/>
@@ -182,7 +182,7 @@
                     android:background="@drawable/bg_chip_inactive"
                     android:gravity="center"
                     android:paddingHorizontal="20dp"
-                    android:text="Скоро · 3"
+                    android:text="Скоро"
                     android:textColor="@color/ink_primary"
                     android:textSize="14sp"/>
 

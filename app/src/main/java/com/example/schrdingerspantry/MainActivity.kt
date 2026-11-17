@@ -1,93 +1,175 @@
 package com.example.schrdingerspantry
 
+import android.content.Intent
 import android.os.Bundle
-import android.widget.EditText
-import android.widget.ImageView
 import android.widget.TextView
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.example.schrdingerspantry.data.Product
+import com.example.schrdingerspantry.data.ProductRepository
+import com.example.schrdingerspantry.data.local.AppDatabase
+import com.example.schrdingerspantry.data.local.relation.ProductWithDetails
+import com.example.schrdingerspantry.ui.AddChoiceActivity
+import com.example.schrdingerspantry.ui.MainViewModel
 import com.example.schrdingerspantry.ui.ProductAdapter
+import com.example.schrdingerspantry.ui.ProductDetailsActivity
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-import java.util.Calendar
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
+    private val database by lazy { AppDatabase.getDatabase(this) }
+    private val repository by lazy { ProductRepository(database.appDao()) }
+    private val viewModel: MainViewModel by viewModels { MainViewModel.Factory(repository) }
+
     private lateinit var adapter: ProductAdapter
+    private var currentFilter = "ALL"
+
+    // Ссылки на чипы, чтобы менять их стили
+    private lateinit var chipAll: TextView
+    private lateinit var chipSoon: TextView
+    private lateinit var chipByDate: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        // RecyclerView
+        chipAll = findViewById(R.id.chipAll)
+        chipSoon = findViewById(R.id.chipSoon)
+        chipByDate = findViewById(R.id.chipByDate)
+
+        // 1. Настраиваем RecyclerView
         val recycler: RecyclerView = findViewById(R.id.recyclerProducts)
         recycler.layoutManager = LinearLayoutManager(this)
-        adapter = ProductAdapter(emptyList()) { product ->
-            // TODO: открыть карточку продукта
+        adapter = ProductAdapter(emptyList()) { productDetails ->
+            val intent = Intent(this, ProductDetailsActivity::class.java)
+            intent.putExtra("product_id", productDetails.product.id)
+            startActivity(intent)
         }
         recycler.adapter = adapter
 
-        // Меню навигации
+        // 2. Подписываемся на данные из БД и применяем фильтр
+        lifecycleScope.launch {
+            viewModel.products.collect { productList ->
+                applyFilterAndSubmit(productList)
+            }
+        }
+
+        // 3. Обработчики кликов по чипам
+        chipAll.setOnClickListener {
+            currentFilter = "ALL"
+            updateChipStyles(chipAll)
+            refreshList()
+        }
+
+        chipSoon.setOnClickListener {
+            currentFilter = "SOON"
+            updateChipStyles(chipSoon)
+            refreshList()
+        }
+
+        chipByDate.setOnClickListener {
+            currentFilter = "BY_DATE"
+            updateChipStyles(chipByDate)
+            refreshList()
+        }
+
+        // 4. Меню навигации
         val bottomNav: BottomNavigationView = findViewById(R.id.bottomNav)
         bottomNav.selectedItemId = R.id.nav_stock
         bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
-                R.id.nav_scan -> { /* TODO: открыть сканер */ true }
+                R.id.nav_scan -> { /* TODO */ true }
                 R.id.nav_reminders -> { /* TODO */ true }
                 R.id.nav_settings -> { /* TODO */ true }
                 else -> true
             }
         }
 
-        // FAB
+        // 5. Кнопка "Добавить продукт"
         val fab: ExtendedFloatingActionButton = findViewById(R.id.fabAdd)
         fab.setOnClickListener {
-            // TODO: открыть экран "Новый обитатель"
+            val intent = Intent(this, AddChoiceActivity::class.java)
+            startActivity(intent)
         }
 
-        // Фильтры
-        val chipAll: TextView = findViewById(R.id.chipAll)
-        val chipSoon: TextView = findViewById(R.id.chipSoon)
-        val chipByDate: TextView = findViewById(R.id.chipByDate)
-        chipAll.setOnClickListener { /* фильтр "Все" */ }
-        chipSoon.setOnClickListener { /* фильтр "Скоро" */ }
-        chipByDate.setOnClickListener { /* сортировка по сроку */ }
-
-        // Загружаем демо-данные
-        loadDemoData()
+        // 6. Дата в подзаголовке
+        val dateView: TextView = findViewById(R.id.textDate)
+        val dateFmt = SimpleDateFormat("d MMMM yyyy, EEEE", Locale("ru"))
+        dateView.text = "Демо · ${dateFmt.format(Date())}"
     }
 
-    private fun loadDemoData() {
-        val day = 24L * 60 * 60 * 1000
-        val now = System.currentTimeMillis()
+    // Обновляет список (вызывается при клике на чип или при обновлении БД)
+    private fun refreshList() {
+        lifecycleScope.launch {
+            viewModel.products.collect { list ->
+                applyFilterAndSubmit(list)
+            }
+        }
+    }
 
-        val demo = listOf(
-            Product(1, "Молоко 2,5%", "Молочные", "2 л",
-                now - 2 * day, isExpired = true, daysLeft = -2, batchCount = 2),
-            Product(2, "Йогурт натуральный", "Молочные", "3 шт.",
-                now + 1 * day, isExpired = false, daysLeft = 1, batchCount = 1),
-            Product(3, "Яйца С1", "Яйца", "6 шт.",
-                now + 5 * day, isExpired = false, daysLeft = 5, batchCount = 1),
-            Product(4, "Морковь", "Овощи", "800 г",
-                now + 10 * day, isExpired = false, daysLeft = 10, batchCount = 1),
-            Product(5, "Рис длиннозёрный", "Крупы", "1 кг",
-                now + 200 * day, isExpired = false, daysLeft = 200, batchCount = 1)
-        )
-        adapter.submitList(demo)
+    private fun applyFilterAndSubmit(fullList: List<ProductWithDetails>) {
+        val filteredList = when (currentFilter) {
+            "SOON" -> {
+                fullList.filter { product ->
+                    product.batches.any { batchWithLoc ->
+                        val daysLeft = (batchWithLoc.batch.expiryDate - System.currentTimeMillis()) / (1000 * 60 * 60 * 24)
+                        daysLeft in 0..5
+                    }
+                }
+            }
+            "BY_DATE" -> {
+                fullList.sortedBy { product ->
+                    product.batches.minOfOrNull { it.batch.expiryDate } ?: Long.MAX_VALUE
+                }
+            }
+            else -> fullList // "ALL"
+        }
 
-        // Обновляем строку информации
+        adapter.submitList(filteredList)
+        updateSummary(fullList) // Сводка по полному списку
+    }
+
+    private fun updateChipStyles(activeChip: TextView) {
+        // Сбрасываем все
+        listOf(chipAll, chipSoon, chipByDate).forEach {
+            it.setBackgroundResource(R.drawable.bg_chip_inactive)
+            it.setTextColor(getColor(R.color.ink_primary))
+            it.setTypeface(null, android.graphics.Typeface.NORMAL)
+        }
+        // Красим активный
+        activeChip.setBackgroundResource(R.drawable.bg_chip_active)
+        activeChip.setTextColor(getColor(android.R.color.white))
+        activeChip.setTypeface(null, android.graphics.Typeface.BOLD)
+    }
+
+    private fun updateSummary(products: List<ProductWithDetails>) {
         val summary: TextView = findViewById(R.id.textSummary)
-        val expired = demo.count { it.isExpired }
-        val soon = demo.count { !it.isExpired && it.daysLeft <= 5 }
-        val totalBatches = demo.sumOf { it.batchCount }
-        summary.text = "${demo.size} продуктов · $totalBatches партий\n" +
-                "$expired просрочена · $soon истекают ≤ 5 дней"
 
-        // Дата в подзаголовке
-        val dateView: TextView = findViewById(R.id.textDate)
-        val dateFmt = java.text.SimpleDateFormat("d MMMM yyyy, EEEE", java.util.Locale("ru"))
-        dateView.text = "Демо · ${dateFmt.format(java.util.Date())}"
+        val totalBatches = products.sumOf { it.batches.size }
+        var expiredCount = 0
+        var soonCount = 0
+        val now = System.currentTimeMillis()
+        val day = 24L * 60 * 60 * 1000
+
+        products.forEach { product ->
+            product.batches.forEach { batchWithLoc ->
+                val daysLeft = (batchWithLoc.batch.expiryDate - now) / day
+                if (daysLeft < 0) expiredCount++
+                else if (daysLeft <= 5) soonCount++
+            }
+        }
+
+        summary.text = "${products.size} продуктов · $totalBatches партий\n" +
+                "$expiredCount просрочено · $soonCount истекают ≤ 5 дней"
+
+        chipAll.text = "Все · ${products.size}"
+        chipSoon.text = "Скоро · $soonCount"
     }
 }

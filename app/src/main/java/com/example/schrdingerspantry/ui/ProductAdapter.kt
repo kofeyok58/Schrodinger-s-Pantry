@@ -7,16 +7,17 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.example.schrdingerspantry.R
-import com.example.schrdingerspantry.data.Product
+import com.example.schrdingerspantry.data.local.relation.ProductWithDetails
 import java.text.SimpleDateFormat
 import java.util.*
 
 class ProductAdapter(
-    private var items: List<Product> = emptyList(),
-    private val onClick: (Product) -> Unit = {}
+    private var items: List<ProductWithDetails> = emptyList(),
+    private val onClick: (ProductWithDetails) -> Unit = {}
 ) : RecyclerView.Adapter<ProductAdapter.VH>() {
 
-    fun submitList(newItems: List<Product>) {
+    // Метод для обновления списка
+    fun submitList(newItems: List<ProductWithDetails>) {
         items = newItems
         notifyDataSetChanged()
     }
@@ -38,33 +39,42 @@ class ProductAdapter(
         private val textBatch: TextView = itemView.findViewById(R.id.textBatch)
         private val textExpiry: TextView = itemView.findViewById(R.id.textExpiry)
         private val textQuantity: TextView = itemView.findViewById(R.id.textQuantity)
-        private val imgCategory: ImageView = itemView.findViewById(R.id.imgCategory)
 
-        fun bind(product: Product) {
+        fun bind(item: ProductWithDetails) {
             val ctx = itemView.context
+            val product = item.product
 
+            // 1. Название
             textName.text = product.name
-            textBatch.text = "${product.batchCount} партии · ${product.category}"
-            textQuantity.text = product.quantityText
 
-            // Форматируем дату срока
+            // 2. Считаем общее количество по всем партиям
+            val totalQuantity = item.batches.sumOf { it.batch.quantity }
+            textQuantity.text = "$totalQuantity ${item.unit.name}"
+
+            // 3. Выводим категорию и количество партий
+            textBatch.text = "${item.batches.size} партии · ${item.category.name}"
+
+            // 4. Находим ближайший срок годности среди всех партий
+            val closestExpiry = item.batches.minOfOrNull { it.batch.expiryDate } ?: 0L
+
             val fmt = SimpleDateFormat("dd.MM", Locale.getDefault())
-            val dateStr = fmt.format(Date(product.expiryDate))
+            val dateStr = fmt.format(Date(closestExpiry))
 
-            // Определяем статус и цвет
+            // 5. Определяем статус (свежий / скоро / просрочен)
+            val currentTime = System.currentTimeMillis()
+            val diff = closestExpiry - currentTime
+            val daysLeft = (diff / (1000 * 60 * 60 * 24)).toInt()
+
             val expiryText: String
             val expiryColor: Int
+
             when {
-                product.isExpired -> {
+                daysLeft < 0 -> {
                     expiryText = "Просрочено с $dateStr"
                     expiryColor = ctx.getColor(R.color.status_expired)
                 }
-                product.daysLeft <= 1 -> {
-                    expiryText = "До $dateStr · остался ${product.daysLeft} день"
-                    expiryColor = ctx.getColor(R.color.status_expired)
-                }
-                product.daysLeft <= 5 -> {
-                    expiryText = "До $dateStr · осталось ${product.daysLeft} дней"
+                daysLeft <= 3 -> {
+                    expiryText = "До $dateStr · осталось $daysLeft дн."
                     expiryColor = ctx.getColor(R.color.status_soon)
                 }
                 else -> {
@@ -72,11 +82,12 @@ class ProductAdapter(
                     expiryColor = ctx.getColor(R.color.status_fresh)
                 }
             }
+
             textExpiry.text = expiryText
             textExpiry.setTextColor(expiryColor)
 
             // Клик по карточке
-            itemView.setOnClickListener { onClick(product) }
+            itemView.setOnClickListener { onClick(item) }
         }
     }
 }
