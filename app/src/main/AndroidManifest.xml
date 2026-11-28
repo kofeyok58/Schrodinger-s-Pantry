@@ -5,6 +5,7 @@
     <!-- Разрешение на камеру -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="true"
@@ -32,6 +33,9 @@
         <activity android:name=".ui.ScannerActivity"
             android:theme="@style/Theme.Material3.Dark.NoActionBar" />
         <activity android:name=".ui.ProductDetailsActivity" />
+        <activity android:name=".ui.SettingsActivity" />
+        <activity android:name=".ui.RemindersActivity" />
+        <activity android:name=".ui.EditProductActivity" />
     </application>
 
 </manifest>

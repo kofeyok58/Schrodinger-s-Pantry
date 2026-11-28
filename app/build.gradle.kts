@@ -66,4 +66,7 @@ dependencies {
     // Retrofit для API
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+
+    // WorkManager (для фоновых задач и уведомлений)
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
 }

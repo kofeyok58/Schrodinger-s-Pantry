@@ -73,5 +73,25 @@ interface AppDao {
 
     @Query("DELETE FROM products WHERE id = :productId")
     suspend fun deleteProductById(productId: Long)
+    @Transaction
+    @Query("SELECT * FROM products")
+    suspend fun getAllProductsWithDetailsSync(): List<ProductWithDetails>
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertStorageLocationAndGetId(name: StorageLocation): Long
+    @Update
+    suspend fun updateProduct(product: Product)
+
+    @Query("SELECT * FROM batches WHERE id = :id")
+    suspend fun getBatchById(id: Long): Batch?
+
+    @Transaction
+    @Query("SELECT * FROM products WHERE id = :id")
+    suspend fun getProductWithDetailsById(id: Long): ProductWithDetails?
+
+    @Query("SELECT * FROM storage_locations WHERE id = :id")
+    suspend fun getStorageLocationById(id: Long): StorageLocation?
+
+    @Query("SELECT * FROM storage_locations")
+    suspend fun getAllStorageLocationsSync(): List<StorageLocation>
 
 }

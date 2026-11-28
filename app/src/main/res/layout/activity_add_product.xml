@@ -76,13 +76,6 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Категория (Выпадающий список) -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Категория *"
-            android:textColor="@color/ink_secondary" />
-
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
             android:layout_width="match_parent"
@@ -96,32 +89,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="text"
-                android:completionThreshold="1" /> <!-- Начинаем показывать подсказки с 1-го символа -->
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <!-- Единица измерения (Выпадающий список) -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Единица измерения *"
-            android:textColor="@color/ink_secondary" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:hint="Единица измерения *"
-            app:boxBackgroundColor="@color/surface_card">
-
-            <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                android:id="@+id/editUnit"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="text"
                 android:completionThreshold="1" />
         </com.google.android.material.textfield.TextInputLayout>
+
         <!-- Количество и срок годности -->
         <LinearLayout
             android:layout_width="match_parent"
@@ -129,8 +99,9 @@
             android:layout_marginTop="16dp"
             android:orientation="horizontal">
 
+            <!-- Количество (На всю ширину) -->
             <com.google.android.material.textfield.TextInputLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginEnd="8dp"
@@ -144,24 +115,60 @@
                     android:inputType="numberDecimal" />
             </com.google.android.material.textfield.TextInputLayout>
 
+            <!-- Единица измерения (Выпадающий список) -->
             <com.google.android.material.textfield.TextInputLayout
-                android:layout_width="0dp"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="8dp"
-                android:hint="Годен до (ДД.ММ.ГГГГ) *"
+                android:hint="Единица измерения *"
                 app:boxBackgroundColor="@color/surface_card">
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/editExpiryDate"
+                <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                    android:id="@+id/editUnit"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="date" />
+                    android:inputType="text"
+                    android:completionThreshold="1" />
             </com.google.android.material.textfield.TextInputLayout>
 
-
         </LinearLayout>
+        <!-- Дата изготовления -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:hint="Дата изготовления"
+            app:boxBackgroundColor="@color/surface_card">
 
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/editManufactureDate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:focusable="false"
+                android:clickable="true"
+                android:cursorVisible="false"
+                android:inputType="none" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Годен до (Клик для календаря) -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:hint="Годен до *"
+            app:boxBackgroundColor="@color/surface_card">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/editExpiryDate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:focusable="false"
+                android:clickable="true"
+                android:cursorVisible="false"
+                android:inputType="none" />
+        </com.google.android.material.textfield.TextInputLayout>
         <!-- Штрихкод (ручной ввод) -->
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
@@ -175,6 +182,23 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="number" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Место хранения -->
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:hint="Место хранения"
+            app:boxBackgroundColor="@color/surface_card">
+
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/editStorageLocation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="text"
+                android:completionThreshold="1" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Заметка к партии -->

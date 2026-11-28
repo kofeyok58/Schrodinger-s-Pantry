@@ -1,5 +1,6 @@
 package com.example.schrdingerspantry.ui
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.widget.ImageView
@@ -24,6 +25,16 @@ class ProductDetailsActivity : AppCompatActivity() {
 
     private var productId: Long = -1
 
+    private val editLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            // Если вернулись с сохранением — обновляем данные
+            loadProductDetails()
+        }
+    }
+
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_product_details)
@@ -37,25 +48,43 @@ class ProductDetailsActivity : AppCompatActivity() {
 
         findViewById<ImageView>(R.id.btnCloseDetails).setOnClickListener { finish() }
 
+        // 1. Обработчик для большой кнопки "Удалить из кладовки"
         findViewById<MaterialButton>(R.id.btnDeleteProduct).setOnClickListener {
-            // Показываем окно подтверждения
-            android.app.AlertDialog.Builder(this)
-                .setTitle("Удалить продукт?")
-                .setMessage("Все партии этого продукта будут удалены безвозвратно.")
-                .setPositiveButton("Удалить") { _, _ ->
-                    lifecycleScope.launch {
-                        // Нам нужен метод в DAO для удаления продукта по ID
-                        database.appDao().deleteProductById(productId)
-                        Toast.makeText(this@ProductDetailsActivity, "Продукт удален", Toast.LENGTH_SHORT).show()
-                        finish() // Закрываем экран и возвращаемся к списку
-                    }
+            showDeleteDialog()
+        }
+
+        // 2. ВОТ СЮДА ВСТАВЛЯЕМ ОБРАБОТЧИК ДЛЯ "ТРЕХ ТОЧЕК"
+        findViewById<ImageView>(R.id.btnMoreOptions).setOnClickListener { view ->
+            val popup = androidx.appcompat.widget.PopupMenu(this, view)
+            popup.menu.add("Удалить продукт")
+            // Сюда можно добавить "Редактировать" в будущем
+            popup.setOnMenuItemClickListener { item ->
+                if (item.title == "Удалить продукт") {
+                    showDeleteDialog() // Вызываем тот же диалог
                 }
-                .setNegativeButton("Отмена", null)
-                .show()
+                true
+            }
+            popup.show()
         }
 
         // Загружаем данные из БД
         loadProductDetails()
+    }
+
+    // 3. ВЫНОСИМ ДИАЛОГ В ОТДЕЛЬНЫЙ МЕТОД
+    private fun showDeleteDialog() {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Удалить продукт?")
+            .setMessage("Все партии этого продукта будут удалены безвозвратно.")
+            .setPositiveButton("Удалить") { _, _ ->
+                lifecycleScope.launch {
+                    database.appDao().deleteProductById(productId)
+                    Toast.makeText(this@ProductDetailsActivity, "Продукт удален", Toast.LENGTH_SHORT).show()
+                    finish() // Закрываем экран и возвращаемся к списку
+                }
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
     }
 
     private fun loadProductDetails() {
@@ -75,9 +104,19 @@ class ProductDetailsActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.textProductBrand).text =
             "${item.product.brand ?: ""} · ${item.category.name}"
 
+        findViewById<MaterialButton>(R.id.btnAddNewBatch).setOnClickListener {
+            val intent = Intent(this, AddProductActivity::class.java)
+            intent.putExtra("existing_product_id", item.product.id)
+            intent.putExtra("barcode", item.product.barcode)
+            intent.putExtra("name", item.product.name)
+            intent.putExtra("brand", item.product.brand)
+            startActivity(intent)
+        }
+
         // 2. Общий остаток
         val totalQty = item.batches.sumOf { it.batch.quantity }
-        findViewById<TextView>(R.id.textTotalQuantity).text = "$totalQty ${item.unit.name}"
+        val cleanQty = if (totalQty % 1.0 == 0.0) totalQty.toInt().toString() else totalQty.toString()
+        findViewById<TextView>(R.id.textTotalQuantity).text = "$cleanQty ${item.unit.name}"
 
         // 3. Отрисовываем партии
         val container = findViewById<LinearLayout>(R.id.containerBatches)
@@ -89,9 +128,14 @@ class ProductDetailsActivity : AppCompatActivity() {
             val batchView = LayoutInflater.from(this).inflate(R.layout.item_batch_details, container, false)
             val batch = batchWithLoc.batch
 
-            // Количество
+            // 1. КРАСИВОЕ КОЛИЧЕСТВО (убираем .0, если число целое)
+            val cleanQty = if (batch.quantity % 1.0 == 0.0) {
+                batch.quantity.toInt().toString()
+            } else {
+                batch.quantity.toString()
+            }
             batchView.findViewById<TextView>(R.id.textBatchQuantity).text =
-                "${batch.quantity} ${item.unit.name}"
+                "$cleanQty ${item.unit.name}"
 
             // Дата
             batchView.findViewById<TextView>(R.id.textBatchExpiry).text =
@@ -104,14 +148,32 @@ class ProductDetailsActivity : AppCompatActivity() {
                 noteView.text = batch.note
             }
 
+            val nowCal = Calendar.getInstance()
+            val expiryCal = Calendar.getInstance().apply { timeInMillis = batch.expiryDate }
+
+            // Обнуляем время у обеих дат (оставляем только год, месяц, день)
+            nowCal.set(Calendar.HOUR_OF_DAY, 0)
+            nowCal.set(Calendar.MINUTE, 0)
+            nowCal.set(Calendar.SECOND, 0)
+            nowCal.set(Calendar.MILLISECOND, 0)
+
+            expiryCal.set(Calendar.HOUR_OF_DAY, 0)
+            expiryCal.set(Calendar.MINUTE, 0)
+            expiryCal.set(Calendar.SECOND, 0)
+            expiryCal.set(Calendar.MILLISECOND, 0)
+
             // Статус
             val statusView = batchView.findViewById<TextView>(R.id.textBatchStatus)
-            val daysLeft = ((batch.expiryDate - System.currentTimeMillis()) / (1000 * 60 * 60 * 24)).toInt()
+            val daysLeft = ((expiryCal.timeInMillis - nowCal.timeInMillis) / (1000 * 60 * 60 * 24)).toInt()
 
-            if (daysLeft < 0) {
+            if (daysLeft <= 0) {
                 statusView.text = "Просрочено"
                 statusView.setTextColor(getColor(R.color.status_expired))
                 statusView.setBackgroundColor(getColor(R.color.status_expired_bg))
+            } else if (daysLeft == 1) {
+                statusView.text = "Сегодня"
+                statusView.setTextColor(getColor(R.color.status_soon))
+                statusView.setBackgroundColor(getColor(R.color.status_soon_bg))
             } else {
                 statusView.text = "Осталось $daysLeft дн."
                 statusView.setTextColor(getColor(R.color.status_soon))
@@ -129,16 +191,52 @@ class ProductDetailsActivity : AppCompatActivity() {
             }
 
             btnEat.setOnClickListener {
-                // уменьшаем количество на 1 единицу
-                eatBatch(batch, item.unit.name)
+                showEatDialog(batch, item.unit.name)
             }
 
             btnWriteOff.setOnClickListener {
                 deleteBatch(batch, item.unit.name)
             }
 
+            val btnEditBatch = batchView.findViewById<TextView>(R.id.btnEditBatch)
+            btnEditBatch.setOnClickListener {
+                val intent = android.content.Intent(this, EditProductActivity::class.java)
+                intent.putExtra("product_id", item.product.id)
+                intent.putExtra("batch_id", batch.id)
+                editLauncher.launch(intent)
+            }
+
             container.addView(batchView)
         }
+    }
+
+    private fun showEatDialog(batch: Batch, unitName: String) {
+        val input = android.widget.EditText(this)
+        input.inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+        input.setText("1") // По умолчанию 1
+
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Сколько съесть?")
+            .setMessage("В партии есть ${batch.quantity} $unitName")
+            .setView(input)
+            .setPositiveButton("Съесть") { _, _ ->
+                val amount = input.text.toString().toDoubleOrNull() ?: 0.0
+                if (amount > 0 && amount <= batch.quantity) {
+                    lifecycleScope.launch {
+                        if (amount == batch.quantity) {
+                            database.appDao().deleteBatch(batch)
+                        } else {
+                            val updated = batch.copy(quantity = batch.quantity - amount)
+                            database.appDao().updateBatch(updated)
+                        }
+                        Toast.makeText(this@ProductDetailsActivity, "Съедено $amount $unitName", Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    Toast.makeText(this@ProductDetailsActivity, "Неверное количество", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
     }
 
     private fun eatBatch(batch: Batch, unitName: String) {

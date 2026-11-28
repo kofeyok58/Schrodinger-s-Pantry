@@ -94,5 +94,14 @@
                 android:textSize="14sp"
                 app:cornerRadius="8dp" />
         </LinearLayout>
+        <TextView
+            android:id="@+id/btnEditBatch"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Изменить"
+            android:textColor="@color/accent_purple"
+            android:textStyle="bold"
+            android:background="?attr/selectableItemBackground" />
     </LinearLayout>
 </androidx.cardview.widget.CardView>

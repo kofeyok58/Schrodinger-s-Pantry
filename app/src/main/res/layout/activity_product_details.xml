@@ -18,6 +18,7 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <!-- Кнопка Назад -->
             <ImageView
                 android:id="@+id/btnCloseDetails"
                 android:layout_width="24dp"
@@ -25,14 +26,25 @@
                 android:src="@drawable/ic_arrow_back"
                 app:tint="@color/ink_primary" />
 
+            <!-- Текст заголовка (занимает всё свободное место) -->
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:layout_marginStart="16dp"
                 android:text="Карточка продукта"
                 android:textColor="@color/ink_primary"
                 android:textSize="20sp"
                 android:textStyle="bold" />
+
+            <!-- ВОТ ОНА: Иконка "три точки" -->
+            <ImageView
+                android:id="@+id/btnMoreOptions"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_more_vert"
+                app:tint="@color/ink_primary" />
+
         </LinearLayout>
 
         <!-- Название и Бренд -->
@@ -45,6 +57,7 @@
             android:textColor="@color/ink_primary"
             android:textSize="26sp"
             android:textStyle="bold" />
+
 
         <TextView
             android:id="@+id/textProductBrand"
@@ -107,13 +120,25 @@
             android:orientation="vertical" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnDeleteProduct"
+            android:id="@+id/btnAddNewBatch"
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginTop="24dp"
+            android:backgroundTint="@color/surface_soft"
+            android:text="+ Добавить партию"
+            android:textColor="@color/accent_purple"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            app:cornerRadius="16dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDeleteProduct"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="12dp"
             android:layout_marginBottom="24dp"
             android:backgroundTint="@color/status_expired_bg"
-            android:text="Удалить из кладовки"
+            android:text="Удалить"
             android:textColor="@color/status_expired"
             app:cornerRadius="16dp" />
 

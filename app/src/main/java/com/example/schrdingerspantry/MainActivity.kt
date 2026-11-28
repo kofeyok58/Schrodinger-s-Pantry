@@ -3,6 +3,7 @@ package com.example.schrdingerspantry
 import android.content.Intent
 import android.os.Bundle
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -12,9 +13,13 @@ import com.example.schrdingerspantry.data.ProductRepository
 import com.example.schrdingerspantry.data.local.AppDatabase
 import com.example.schrdingerspantry.data.local.relation.ProductWithDetails
 import com.example.schrdingerspantry.ui.AddChoiceActivity
+import com.example.schrdingerspantry.ui.AddProductActivity
 import com.example.schrdingerspantry.ui.MainViewModel
 import com.example.schrdingerspantry.ui.ProductAdapter
 import com.example.schrdingerspantry.ui.ProductDetailsActivity
+import com.example.schrdingerspantry.ui.RemindersActivity
+import com.example.schrdingerspantry.ui.ScannerActivity
+import com.example.schrdingerspantry.ui.SettingsActivity
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import kotlinx.coroutines.launch
@@ -35,6 +40,34 @@ class MainActivity : AppCompatActivity() {
     private lateinit var chipAll: TextView
     private lateinit var chipSoon: TextView
     private lateinit var chipByDate: TextView
+
+    private val scanForProductLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            val barcode = result.data?.getStringExtra("barcode")
+            if (barcode != null) {
+                // Ищем товар в нашей базе
+                lifecycleScope.launch {
+                    val localProduct = database.appDao().getProductByBarcode(barcode)
+
+                    if (localProduct != null) {
+                        // Если нашли — открываем карточку продукта
+                        val intent = Intent(this@MainActivity, ProductDetailsActivity::class.java)
+                        intent.putExtra("product_id", localProduct.product.id)
+                        startActivity(intent)
+                    } else {
+                        // Если не нашли — предлагаем добавить
+                        Toast.makeText(this@MainActivity, "Товар не найден. Добавьте его.", Toast.LENGTH_SHORT).show()
+
+                        val intent = Intent(this@MainActivity, AddProductActivity::class.java)
+                        intent.putExtra("barcode", barcode)
+                        startActivity(intent)
+                    }
+                }
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -85,9 +118,22 @@ class MainActivity : AppCompatActivity() {
         bottomNav.selectedItemId = R.id.nav_stock
         bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
-                R.id.nav_scan -> { /* TODO */ true }
-                R.id.nav_reminders -> { /* TODO */ true }
-                R.id.nav_settings -> { /* TODO */ true }
+                R.id.nav_scan -> {
+                    // Запускаем сканер в режиме поиска (просто открываем)
+                    val intent = Intent(this, ScannerActivity::class.java)
+                    scanForProductLauncher.launch(intent)
+                    true
+                }
+                R.id.nav_reminders -> {
+                    val intent = Intent(this, RemindersActivity::class.java)
+                    startActivity(intent)
+                    true
+                }
+                R.id.nav_settings -> {
+                    val intent = Intent(this, SettingsActivity::class.java)
+                    startActivity(intent)
+                    true
+                }
                 else -> true
             }
         }
@@ -103,6 +149,27 @@ class MainActivity : AppCompatActivity() {
         val dateView: TextView = findViewById(R.id.textDate)
         val dateFmt = SimpleDateFormat("d MMMM yyyy, EEEE", Locale("ru"))
         dateView.text = "Демо · ${dateFmt.format(Date())}"
+
+        // Уведомления
+        // 1. Запуск фоновой проверки сроков (раз в 24 часа)
+        val workRequest = androidx.work.PeriodicWorkRequestBuilder<com.example.schrdingerspantry.util.ExpiryCheckWorker>(
+//            1, java.util.concurrent.TimeUnit.DAYS
+            15, java.util.concurrent.TimeUnit.MINUTES // <-- Временно 15 минут
+        ).build()
+
+        androidx.work.WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            "expiry_check",
+            androidx.work.ExistingPeriodicWorkPolicy.KEEP,
+            workRequest
+        )
+
+        // 2. Запрос разрешения на уведомления (для Android 13+)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 101)
+            }
+        }
+
     }
 
     // Обновляет список (вызывается при клике на чип или при обновлении БД)

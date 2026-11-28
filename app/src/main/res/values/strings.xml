@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Schrödinger\'s Pantry</string>
+    <string name="app_name">Кладовка Шредингера</string>
     <string name="action_settings">Settings</string>
     <!-- Strings used for fragments for navigation -->
     <string name="first_fragment_label">First Fragment</string>

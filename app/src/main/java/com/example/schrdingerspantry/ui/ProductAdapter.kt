@@ -47,9 +47,15 @@ class ProductAdapter(
             // 1. Название
             textName.text = product.name
 
-            // 2. Считаем общее количество по всем партиям
+            // 2. Считаем общее количество
             val totalQuantity = item.batches.sumOf { it.batch.quantity }
-            textQuantity.text = "$totalQuantity ${item.unit.name}"
+            // Убираем .0, если число целое
+            val cleanQuantity = if (totalQuantity % 1.0 == 0.0) {
+                totalQuantity.toInt().toString()
+            } else {
+                totalQuantity.toString()
+            }
+            textQuantity.text = "$cleanQuantity ${item.unit.name}"
 
             // 3. Выводим категорию и количество партий
             textBatch.text = "${item.batches.size} партии · ${item.category.name}"
@@ -60,20 +66,44 @@ class ProductAdapter(
             val fmt = SimpleDateFormat("dd.MM", Locale.getDefault())
             val dateStr = fmt.format(Date(closestExpiry))
 
-            // 5. Определяем статус (свежий / скоро / просрочен)
-            val currentTime = System.currentTimeMillis()
-            val diff = closestExpiry - currentTime
-            val daysLeft = (diff / (1000 * 60 * 60 * 24)).toInt()
+            // 5. Определяем статус (по календарным дням, а не по часам)
+            val nowCal = Calendar.getInstance()
+            val expiryCal = Calendar.getInstance().apply { timeInMillis = closestExpiry }
+
+            // Обнуляем время у обеих дат (оставляем только год, месяц, день)
+            nowCal.set(Calendar.HOUR_OF_DAY, 0)
+            nowCal.set(Calendar.MINUTE, 0)
+            nowCal.set(Calendar.SECOND, 0)
+            nowCal.set(Calendar.MILLISECOND, 0)
+
+            expiryCal.set(Calendar.HOUR_OF_DAY, 0)
+            expiryCal.set(Calendar.MINUTE, 0)
+            expiryCal.set(Calendar.SECOND, 0)
+            expiryCal.set(Calendar.MILLISECOND, 0)
+
+            // Считаем разницу в днях между календарными датами
+            val daysLeft = ((expiryCal.timeInMillis - nowCal.timeInMillis) / (1000 * 60 * 60 * 24)).toInt()
 
             val expiryText: String
             val expiryColor: Int
 
             when {
-                daysLeft < 0 -> {
+                daysLeft <= 0 -> {
+                    // Дата просрочки уже прошла (например, сегодня 29, а просрочка 28)
                     expiryText = "Просрочено с $dateStr"
                     expiryColor = ctx.getColor(R.color.status_expired)
                 }
-                daysLeft <= 3 -> {
+                daysLeft == 1 -> {
+                    // Дата просрочки — сегодня. Это последний день.
+                    expiryText = "До $dateStr · последний день"
+                    expiryColor = ctx.getColor(R.color.status_soon)
+                }
+                daysLeft == 2 -> {
+                    // Просрочка завтра. Сегодня остался 1 день.
+                    expiryText = "До $dateStr · остался 1 день"
+                    expiryColor = ctx.getColor(R.color.status_soon)
+                }
+                daysLeft <= 5 -> {
                     expiryText = "До $dateStr · осталось $daysLeft дн."
                     expiryColor = ctx.getColor(R.color.status_soon)
                 }
