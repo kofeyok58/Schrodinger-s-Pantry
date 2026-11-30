@@ -35,6 +35,22 @@ class AddProductActivity : AppCompatActivity() {
 
     private var existingProductId: Long = -1L
 
+    private val expiryDateLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            val expiryMillis = result.data?.getLongExtra("expiry_date", 0L) ?: 0L
+            if (expiryMillis > 0) {
+                val format = java.text.SimpleDateFormat("dd.MM.yyyy", java.util.Locale.getDefault())
+                val dateStr = format.format(java.util.Date(expiryMillis))
+
+                // Находим поле и устанавливаем дату
+                findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.editExpiryDate)
+                    .setText(dateStr)
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_add_product)
@@ -136,14 +152,30 @@ class AddProductActivity : AppCompatActivity() {
         }
 
         // 1. Календарь для "Годен до"
+//        editExpiryDate.setOnClickListener {
+//            showDatePicker(editExpiryDate)
+//        }
+
         editExpiryDate.setOnClickListener {
-            showDatePicker(editExpiryDate)
+            val intent = android.content.Intent(this, ExpiryDateActivity::class.java)
+            // Передаем дату изготовления, если она уже введена
+            val mfgDateStr = editManufactureDate.text.toString().trim()
+            if (mfgDateStr.isNotEmpty()) {
+                val format = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
+                val mfgDate = format.parse(mfgDateStr)?.time
+                if (mfgDate != null) {
+                    intent.putExtra("manufacture_date", mfgDate)
+                }
+            }
+            expiryDateLauncher.launch(intent)
         }
 
         // 2. Календарь для "Дата изготовления"
         editManufactureDate.setOnClickListener {
             showDatePicker(editManufactureDate)
         }
+
+
 
 
         // 5. Кнопка "Назад"
@@ -315,6 +347,8 @@ class AddProductActivity : AppCompatActivity() {
         // Запрещаем выбирать даты в прошлом (для срока годности это логично)
         // Если нужно разрешить, просто удали эту строчку
         // datePicker.datePicker.minDate = System.currentTimeMillis()
+
+
 
         datePicker.show()
     }

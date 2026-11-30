@@ -38,11 +38,11 @@ class RemindersActivity : AppCompatActivity() {
         // Загружаем данные и фильтруем
         lifecycleScope.launch {
             repository.allProducts.collect { allProducts ->
-                // Оставляем только те, у которых есть партия со сроком <= 5 дней (или просроченные)
+                // Оставляем только те, у которых есть партия со сроком <= 7 дней (или просроченные)
                 val soonProducts = allProducts.filter { product ->
                     product.batches.any { batch ->
-                        val daysLeft = (batch.batch.expiryDate - System.currentTimeMillis()) / (1000 * 60 * 60 * 24)
-                        daysLeft <= 5
+                        val daysLeft = (batch.batch.expiryDate - System.currentTimeMillis()) / (1000 * 60 * 60 * 24) - 1
+                        daysLeft <= 7
                     }
                 }
                 adapter.submitList(soonProducts)

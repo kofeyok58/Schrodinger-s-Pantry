@@ -164,7 +164,7 @@ class ProductDetailsActivity : AppCompatActivity() {
 
             // Статус
             val statusView = batchView.findViewById<TextView>(R.id.textBatchStatus)
-            val daysLeft = ((expiryCal.timeInMillis - nowCal.timeInMillis) / (1000 * 60 * 60 * 24)).toInt()
+            val daysLeft = ((expiryCal.timeInMillis - nowCal.timeInMillis) / (1000 * 60 * 60 * 24)).toInt() - 1
 
             if (daysLeft <= 0) {
                 statusView.text = "Просрочено"

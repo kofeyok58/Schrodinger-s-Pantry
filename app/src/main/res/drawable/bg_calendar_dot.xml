@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Фоновый круг (можно сделать слегка сиреневым или прозрачным) -->
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#D7C9F0" /> <!-- Твой цвет accent_light -->
+        </shape>
+    </item>
+    <!-- Маленькая точка внизу -->
+    <item
+        android:width="4dp"
+        android:height="4dp"
+        android:gravity="bottom|center_horizontal"
+        android:bottom="2dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/accent_purple" />
+        </shape>
+    </item>
+</layer-list>

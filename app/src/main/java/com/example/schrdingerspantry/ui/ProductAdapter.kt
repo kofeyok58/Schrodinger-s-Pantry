@@ -82,28 +82,28 @@ class ProductAdapter(
             expiryCal.set(Calendar.MILLISECOND, 0)
 
             // Считаем разницу в днях между календарными датами
-            val daysLeft = ((expiryCal.timeInMillis - nowCal.timeInMillis) / (1000 * 60 * 60 * 24)).toInt()
+            val daysLeft = ((expiryCal.timeInMillis - nowCal.timeInMillis) / (1000 * 60 * 60 * 24)).toInt() - 1;
 
             val expiryText: String
             val expiryColor: Int
 
             when {
-                daysLeft <= 0 -> {
+                daysLeft < 0 -> {
                     // Дата просрочки уже прошла (например, сегодня 29, а просрочка 28)
                     expiryText = "Просрочено с $dateStr"
                     expiryColor = ctx.getColor(R.color.status_expired)
                 }
-                daysLeft == 1 -> {
+                daysLeft == 0 -> {
                     // Дата просрочки — сегодня. Это последний день.
                     expiryText = "До $dateStr · последний день"
                     expiryColor = ctx.getColor(R.color.status_soon)
                 }
-                daysLeft == 2 -> {
+                daysLeft == 1 -> {
                     // Просрочка завтра. Сегодня остался 1 день.
                     expiryText = "До $dateStr · остался 1 день"
                     expiryColor = ctx.getColor(R.color.status_soon)
                 }
-                daysLeft <= 5 -> {
+                daysLeft <= 7 -> {
                     expiryText = "До $dateStr · осталось $daysLeft дн."
                     expiryColor = ctx.getColor(R.color.status_soon)
                 }
