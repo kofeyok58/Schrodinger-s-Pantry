@@ -216,61 +216,46 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:visibility="visible">
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:hint="Или введите дату вручную (ДД.ММ.ГГГГ)"
-                app:boxBackgroundColor="@color/surface_card">
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/editManualDate"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="date" />
-            </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
+        <!-- Блок для ввода срока (виден при "Срок годности") -->
         <!-- Блок для ввода срока (виден при "Срок годности") -->
         <LinearLayout
             android:id="@+id/layoutShelfLife"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:visibility="gone">
 
+            <!-- Само поле ввода (с рамкой) -->
             <com.google.android.material.textfield.TextInputLayout
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:hint="Укажите срок годности"
-                app:boxBackgroundColor="@color/surface_card">
+                android:layout_weight="1"
+                android:hint="Срок годности"
+                app:boxBackgroundColor="@color/surface_card"
+                app:boxStrokeColor="@color/accent_purple">
 
-                <LinearLayout
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/editDaysInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/editDaysInput"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:background="@null"
-                        android:inputType="number" />
-
-                    <Spinner
-                        android:id="@+id/spinnerUnit"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:entries="@array/time_units" />
-                </LinearLayout>
+                    android:inputType="number" />
             </com.google.android.material.textfield.TextInputLayout>
-        </LinearLayout>
 
-        <!-- Кнопка Выбрать (остается внизу) -->
+            <!-- Спиннер выбора единицы измерения (справа) -->
+            <Spinner
+                android:id="@+id/spinnerUnit"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:entries="@array/time_units"
+                android:backgroundTint="@color/accent_purple" />
+
+        </LinearLayout>
 
         <!-- Кнопка Выбрать -->
         <com.google.android.material.button.MaterialButton

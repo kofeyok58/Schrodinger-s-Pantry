@@ -136,38 +136,41 @@
         </LinearLayout>
         <!-- Дата изготовления -->
         <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/layoutManufactureDate"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:hint="Дата изготовления"
-            app:boxBackgroundColor="@color/surface_card">
+            app:boxBackgroundColor="@color/surface_card"
+            app:endIconMode="custom"
+            app:endIconDrawable="@drawable/ic_calendar"
+            app:endIconTint="@color/ink_secondary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/editManufactureDate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:focusable="false"
-                android:clickable="true"
-                android:cursorVisible="false"
-                android:inputType="none" />
+                android:inputType="number"
+                android:cursorVisible="false" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Годен до (Клик для календаря) -->
         <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/layoutExpiryDate"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:hint="Годен до *"
-            app:boxBackgroundColor="@color/surface_card">
+            app:boxBackgroundColor="@color/surface_card"
+            app:endIconMode="custom"
+            app:endIconDrawable="@drawable/ic_calendar"
+            app:endIconTint="@color/ink_secondary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/editExpiryDate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:focusable="false"
-                android:clickable="true"
-                android:cursorVisible="false"
-                android:inputType="none" />
+                android:inputType="number" />
         </com.google.android.material.textfield.TextInputLayout>
         <!-- Штрихкод (ручной ввод) -->
         <com.google.android.material.textfield.TextInputLayout

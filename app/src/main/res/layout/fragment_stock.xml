@@ -90,7 +90,8 @@
                 android:textColor="@color/ink_primary"
                 android:textSize="15sp"
                 android:inputType="text"
-                android:imeOptions="actionSearch"/>
+                android:imeOptions="actionSearch"
+                android:singleLine="true"/>
 
             <ImageView
                 android:id="@+id/btnScanSmall"
@@ -102,6 +103,7 @@
 
         <!-- ===== ПЛАШКА "ВСЁ ПОД НАБЛЮДЕНИЕМ" ===== -->
         <androidx.cardview.widget.CardView
+            android:id="@+id/bannerBlock"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="20dp"

@@ -3,7 +3,13 @@ package com.example.schrdingerspantry.ui
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import android.widget.*
+import android.widget.AdapterView
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
+import android.widget.Spinner
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.GridLayoutManager
@@ -12,10 +18,10 @@ import com.example.schrdingerspantry.R
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Calendar
+import java.util.Locale
 
 class ExpiryDateActivity : AppCompatActivity() {
-
     private var selectedDate: Calendar = Calendar.getInstance()
     private var manufactureDate: Calendar? = null
     private var currentMonth: Calendar = Calendar.getInstance()
@@ -24,7 +30,6 @@ class ExpiryDateActivity : AppCompatActivity() {
     private lateinit var textCalculatedDate: TextView
     private lateinit var textDaysRemaining: TextView
     private lateinit var textCurrentMonth: TextView
-    private lateinit var editManualDate: TextInputEditText
     private lateinit var editDaysInput: TextInputEditText
     private lateinit var spinnerUnit: Spinner
     private lateinit var btnConfirmDate: MaterialButton
@@ -48,7 +53,6 @@ class ExpiryDateActivity : AppCompatActivity() {
         textCalculatedDate = findViewById(R.id.textCalculatedDate)
         textDaysRemaining = findViewById(R.id.textDaysRemaining)
         textCurrentMonth = findViewById(R.id.textCurrentMonth)
-        editManualDate = findViewById(R.id.editManualDate)
         editDaysInput = findViewById(R.id.editDaysInput)
         spinnerUnit = findViewById(R.id.spinnerUnit)
         btnConfirmDate = findViewById(R.id.btnConfirmDate)
@@ -64,11 +68,12 @@ class ExpiryDateActivity : AppCompatActivity() {
         recycler.layoutManager = GridLayoutManager(this, 7)
 
         // Инициализация адаптера с пустым списком
-        calendarAdapter = CalendarAdapter(emptyList()) { date ->
-            selectedDate = date
-            radioExpiryDate.isChecked = true // При клике на календарь переключаем на "Годен до"
-            updateUI()
-        }
+        calendarAdapter =
+            CalendarAdapter(emptyList()) { date ->
+                selectedDate = date
+                radioExpiryDate.isChecked = true // При клике на календарь переключаем на "Годен до"
+                updateUI()
+            }
         recycler.adapter = calendarAdapter
 
         // Обработка переключения RadioButton
@@ -88,21 +93,6 @@ class ExpiryDateActivity : AppCompatActivity() {
         findViewById<ImageView>(R.id.btnPrevMonth).setOnClickListener { changeMonth(-1) }
         findViewById<ImageView>(R.id.btnNextMonth).setOnClickListener { changeMonth(1) }
 
-        // Ввод вручную даты
-        editManualDate.setOnEditorActionListener { _, _, _ ->
-            val dateStr = editManualDate.text.toString().trim()
-            try {
-                val format = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
-                val date = format.parse(dateStr)
-                if (date != null) {
-                    selectedDate = Calendar.getInstance().apply { time = date }
-                    currentMonth = selectedDate.clone() as Calendar
-                    updateUI()
-                }
-            } catch (e: Exception) { /* Игнорируем пока вводят */ }
-            false
-        }
-
         // Ввод срока (сутки/месяцы)
         editDaysInput.setOnEditorActionListener { _, _, _ ->
             calculateFromDays()
@@ -112,18 +102,35 @@ class ExpiryDateActivity : AppCompatActivity() {
         editDaysInput.doAfterTextChanged { calculateFromDays() }
 
         // Слушатель на смену единицы измерения в спиннере
-        spinnerUnit.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                calculateFromDays()
+        spinnerUnit.onItemSelectedListener =
+            object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(
+                    parent: AdapterView<*>?,
+                    view: View?,
+                    position: Int,
+                    id: Long,
+                ) {
+                    calculateFromDays()
+                }
+
+                override fun onNothingSelected(parent: AdapterView<*>?) {}
             }
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
-        }
 
         // Кнопка "Выбрать"
         btnConfirmDate.setOnClickListener {
             val resultIntent = Intent()
-            // В любом случае возвращаем посчитанную дату (selectedDate уже содержит результат)
             resultIntent.putExtra("expiry_date", selectedDate.timeInMillis)
+
+            // Передаем срок хранения, только если он реально введен
+            if (radioShelfLife.isChecked) {
+                val daysStr = editDaysInput.text.toString().trim()
+                val amount = daysStr.toIntOrNull() ?: 0
+                val isMonths = spinnerUnit.selectedItemPosition == 1
+                val totalDays = if (isMonths) amount * 30 else amount
+                if (totalDays > 0) {
+                    resultIntent.putExtra("shelf_life_days", totalDays)
+                }
+            }
             setResult(RESULT_OK, resultIntent)
             finish()
         }
@@ -181,13 +188,14 @@ class ExpiryDateActivity : AppCompatActivity() {
 
         val yearStr = SimpleDateFormat("yyyy", Locale("ru")).format(selectedDate.time)
         // Красиво склоняем дни (можно вынести в утилиту)
-        val daysText = when {
-            diffDays < 0 -> "просрочено"
-            diffDays == 0L -> "сегодня"
-            diffDays == 1L -> "через 1 день"
-            diffDays in 2..4 -> "через $diffDays дня"
-            else -> "через $diffDays дней"
-        }
+        val daysText =
+            when {
+                diffDays < 0 -> "просрочено"
+                diffDays == 0L -> "сегодня"
+                diffDays == 1L -> "через 1 день"
+                diffDays in 2..4 -> "через $diffDays дня"
+                else -> "через $diffDays дней"
+            }
         textDaysRemaining.text = "$yearStr год · $daysText"
 
         // Заголовок месяца
