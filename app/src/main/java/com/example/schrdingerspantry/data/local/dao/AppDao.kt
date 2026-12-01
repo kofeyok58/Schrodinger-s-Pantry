@@ -1,6 +1,12 @@
 package com.example.schrdingerspantry.data.local.dao
 
-import androidx.room.*
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
 import com.example.schrdingerspantry.data.local.entity.Batch
 import com.example.schrdingerspantry.data.local.entity.Category
 import com.example.schrdingerspantry.data.local.entity.NotificationSettings
@@ -12,7 +18,6 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface AppDao {
-
     // --- СПРАВОЧНИКИ ---
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertCategory(category: Category)
@@ -22,7 +27,6 @@ interface AppDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertStorageLocation(location: StorageLocation)
-
 
     @Query("SELECT * FROM categories ORDER BY name")
     fun getCategories(): Flow<List<Category>>
@@ -73,11 +77,14 @@ interface AppDao {
 
     @Query("DELETE FROM products WHERE id = :productId")
     suspend fun deleteProductById(productId: Long)
+
     @Transaction
     @Query("SELECT * FROM products")
     suspend fun getAllProductsWithDetailsSync(): List<ProductWithDetails>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertStorageLocationAndGetId(name: StorageLocation): Long
+
     @Update
     suspend fun updateProduct(product: Product)
 
@@ -93,5 +100,4 @@ interface AppDao {
 
     @Query("SELECT * FROM storage_locations")
     suspend fun getAllStorageLocationsSync(): List<StorageLocation>
-
 }

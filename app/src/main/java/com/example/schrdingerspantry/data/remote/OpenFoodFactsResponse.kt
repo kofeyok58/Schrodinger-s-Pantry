@@ -4,7 +4,7 @@ import com.google.gson.annotations.SerializedName
 
 data class OpenFoodFactsResponse(
     val status: Int,
-    val product: ProductData?
+    val product: ProductData?,
 )
 
 data class ProductData(
@@ -12,5 +12,5 @@ data class ProductData(
     val productName: String?,
     val brands: String?,
     @SerializedName("image_front_small_url")
-    val imageUrl: String?
+    val imageUrl: String?,
 )

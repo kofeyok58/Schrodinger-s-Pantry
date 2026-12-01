@@ -11,5 +11,5 @@ data class NotificationSettings(
     @ColumnInfo(name = "days_before_3") val daysBefore3: Boolean = true,
     @ColumnInfo(name = "days_before_1") val daysBefore1: Boolean = true,
     @ColumnInfo(name = "notify_expired") val notifyExpired: Boolean = true,
-    @ColumnInfo(name = "time_of_day") val timeOfDay: String = "09:00"
+    @ColumnInfo(name = "time_of_day") val timeOfDay: String = "09:00",
 )

@@ -1,29 +1,31 @@
 package com.example.schrdingerspantry.ui
 
-import android.content.Intent
 import android.os.Bundle
 import android.widget.ImageView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.example.schrdingerspantry.R
 import com.google.android.material.button.MaterialButton
-import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 
 class AddChoiceActivity : AppCompatActivity() {
-
     private val database by lazy {
-        com.example.schrdingerspantry.data.local.AppDatabase.getDatabase(this) }
-    private val scanLauncher = registerForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == RESULT_OK) {
-            val barcode = result.data?.getStringExtra("barcode")
-            if (barcode != null) {
-                // Поиск продукта в интернете по штрихкоду
-                searchProductInOpenFoodFacts(barcode)
+        com.example.schrdingerspantry.data.local.AppDatabase
+            .getDatabase(this)
+    }
+    private val scanLauncher =
+        registerForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts
+                .StartActivityForResult(),
+        ) { result ->
+            if (result.resultCode == RESULT_OK) {
+                val barcode = result.data?.getStringExtra("barcode")
+                if (barcode != null) {
+                    // Поиск продукта в интернете по штрихкоду
+                    searchProductInOpenFoodFacts(barcode)
+                }
             }
         }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,7 +50,9 @@ class AddChoiceActivity : AppCompatActivity() {
     }
 
     private fun searchProductInOpenFoodFacts(barcode: String) {
-        android.widget.Toast.makeText(this, "Ищем продукт...", android.widget.Toast.LENGTH_SHORT).show()
+        android.widget.Toast
+            .makeText(this, "Ищем продукт...", android.widget.Toast.LENGTH_SHORT)
+            .show()
 
         lifecycleScope.launch {
             // 1. Сначала поиск по локальной базе
@@ -56,7 +60,9 @@ class AddChoiceActivity : AppCompatActivity() {
 
             if (localProduct != null) {
                 // Товар есть, открываем форму для новой партии
-                android.widget.Toast.makeText(this@AddChoiceActivity, "Товар найден в кладовке", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast
+                    .makeText(this@AddChoiceActivity, "Товар найден в кладовке", android.widget.Toast.LENGTH_SHORT)
+                    .show()
 
                 val intent = android.content.Intent(this@AddChoiceActivity, AddProductActivity::class.java)
                 intent.putExtra("barcode", barcode)
@@ -70,7 +76,9 @@ class AddChoiceActivity : AppCompatActivity() {
             } else {
                 // 2. Если в базе нет - поиск в интернете
                 try {
-                    val response = com.example.schrdingerspantry.data.remote.RetrofitClient.api.getProductByBarcode(barcode)
+                    val response =
+                        com.example.schrdingerspantry.data.remote.RetrofitClient.api
+                            .getProductByBarcode(barcode)
 
                     if (response.status == 1 && response.product != null) {
                         val intent = android.content.Intent(this@AddChoiceActivity, AddProductActivity::class.java)
@@ -86,7 +94,7 @@ class AddChoiceActivity : AppCompatActivity() {
                         startActivity(intent)
                         finish()
                     }
-                } catch (e: Exception) {
+                } catch (_: Exception) {
                     val intent = android.content.Intent(this@AddChoiceActivity, AddProductActivity::class.java)
                     intent.putExtra("barcode", barcode)
                     startActivity(intent)

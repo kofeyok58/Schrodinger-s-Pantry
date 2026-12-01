@@ -1,6 +1,7 @@
 package com.example.schrdingerspantry.ui
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.util.Log
@@ -9,6 +10,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
@@ -23,12 +25,16 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 class ScannerActivity : AppCompatActivity() {
+    companion object {
+        // Код запроса разрешения на камеру
+        private const val CAMERA_PERMISSION_REQUEST_CODE = 10
+    }
 
     private lateinit var cameraExecutor: ExecutorService
     private lateinit var viewFinder: PreviewView
-    // ФЛАГ: если true — мы уже нашли код и обрабатываем его
-    private var isScanned = false
 
+    // Флаг: если true — код уже найден, новые кадры игнорируем
+    private var isScanned = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,7 +45,7 @@ class ScannerActivity : AppCompatActivity() {
 
         cameraExecutor = Executors.newSingleThreadExecutor()
 
-        // Закрыть сканер
+        // Кнопка закрытия сканера
         findViewById<ImageView>(R.id.btnCloseScanner).setOnClickListener {
             finish()
         }
@@ -48,17 +54,17 @@ class ScannerActivity : AppCompatActivity() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             startCamera()
         } else {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA), 10)
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA), CAMERA_PERMISSION_REQUEST_CODE)
         }
     }
 
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<out String>,
-        grantResults: IntArray
+        grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 10) { // Твой код запроса разрешения
+        if (requestCode == CAMERA_PERMISSION_REQUEST_CODE) {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 // Разрешение получено — запускаем камеру
                 startCamera()
@@ -75,21 +81,24 @@ class ScannerActivity : AppCompatActivity() {
         cameraProviderFuture.addListener({
             val cameraProvider = cameraProviderFuture.get()
 
-            // Настройка Preview (что видим на экране)
-            val preview = Preview.Builder().build().also {
-                it.setSurfaceProvider(viewFinder.surfaceProvider)
-            }
+            // Настройка превью — то, что видим на экране
+            val preview =
+                Preview.Builder().build().also {
+                    it.setSurfaceProvider(viewFinder.surfaceProvider)
+                }
 
-            // Настройка анализа изображения
-            val imageAnalysis = ImageAnalysis.Builder()
-                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                .build()
+            // Настройка анализа изображения для распознавания штрихкодов
+            val imageAnalysis =
+                ImageAnalysis
+                    .Builder()
+                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                    .build()
 
             imageAnalysis.setAnalyzer(cameraExecutor) { imageProxy ->
                 processImageProxy(imageProxy)
             }
 
-            // Выбираем заднюю камеру
+            // Используем заднюю камеру
             val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
 
             try {
@@ -101,9 +110,10 @@ class ScannerActivity : AppCompatActivity() {
         }, ContextCompat.getMainExecutor(this))
     }
 
+    // Разбор кадра и поиск штрихкода
     @androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
-    private fun processImageProxy(imageProxy: androidx.camera.core.ImageProxy) {
-        // 1. ПРОВЕРКА: если код уже найден, просто закрываем кадр и ничего не делаем
+    private fun processImageProxy(imageProxy: ImageProxy) {
+        // 1. Если код уже найден — просто закрываем кадр, ничего не сканируем
         if (isScanned) {
             imageProxy.close()
             return
@@ -113,40 +123,42 @@ class ScannerActivity : AppCompatActivity() {
         if (mediaImage != null) {
             val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
 
-            // Настраиваем сканер под штрихкоды
-            val options = BarcodeScannerOptions.Builder()
-                .setBarcodeFormats(
-                    Barcode.FORMAT_EAN_13,
-                    Barcode.FORMAT_EAN_8,
-                    Barcode.FORMAT_UPC_A,
-                    Barcode.FORMAT_UPC_E
-                )
-                .build()
+            // Сканер настроен на товарные штрихкоды: EAN-13, EAN-8, UPC-A, UPC-E
+            val options =
+                BarcodeScannerOptions
+                    .Builder()
+                    .setBarcodeFormats(
+                        Barcode.FORMAT_EAN_13,
+                        Barcode.FORMAT_EAN_8,
+                        Barcode.FORMAT_UPC_A,
+                        Barcode.FORMAT_UPC_E,
+                    ).build()
 
             val scanner = BarcodeScanning.getClient(options)
 
-            scanner.process(image)
+            scanner
+                .process(image)
                 .addOnSuccessListener { barcodes ->
                     for (barcode in barcodes) {
                         val rawValue = barcode.rawValue
-                        if (rawValue != null && !isScanned) { // 2. Проверяем флаг еще раз
-
-                            isScanned = true // 3. СТАВИМ ЗАМОК! Теперь другие кадры проигнорируются.
+                        if (rawValue != null && !isScanned) {
+                            // 2. Ставим флаг-«замок»: остальные кадры будут проигнорированы
+                            isScanned = true
 
                             Log.d("Scanner", "Найден код: $rawValue")
 
                             runOnUiThread {
                                 Toast.makeText(this, "Код: $rawValue", Toast.LENGTH_SHORT).show()
 
-                                val resultIntent = android.content.Intent()
+                                val resultIntent = Intent()
                                 resultIntent.putExtra("barcode", rawValue)
                                 setResult(RESULT_OK, resultIntent)
                                 finish()
                             }
                         }
                     }
-                }
-                .addOnCompleteListener {
+                }.addOnCompleteListener {
+                    // Кадр обработан — освобождаем буфер
                     imageProxy.close()
                 }
         } else {
@@ -156,6 +168,7 @@ class ScannerActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        // Освобождаем поток анализа кадров
         cameraExecutor.shutdown()
     }
 }

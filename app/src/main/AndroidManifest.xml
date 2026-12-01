@@ -33,8 +33,6 @@
         <activity android:name=".ui.ScannerActivity"
             android:theme="@style/Theme.Material3.Dark.NoActionBar" />
         <activity android:name=".ui.ProductDetailsActivity" />
-        <activity android:name=".ui.SettingsActivity" />
-        <activity android:name=".ui.RemindersActivity" />
         <activity android:name=".ui.EditProductActivity" />
         <activity android:name=".ui.ExpiryDateActivity" />
     </application>

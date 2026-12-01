@@ -5,7 +5,10 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.schrdingerspantry.data.local.AppDatabase
 
-class ExpiryCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+class ExpiryCheckWorker(
+    context: Context,
+    params: WorkerParameters,
+) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val database = AppDatabase.getDatabase(applicationContext)
         val prefs = applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -31,7 +34,7 @@ class ExpiryCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
             NotificationHelper.showNotification(
                 applicationContext,
                 "Пора проверить холодильник!",
-                "У вас $soonCount продуктов с истекающим сроком годности."
+                "У вас $soonCount продуктов с истекающим сроком годности.",
             )
         }
 

@@ -10,24 +10,20 @@ import com.example.schrdingerspantry.data.local.entity.Unit
 
 data class ProductWithDetails(
     @Embedded val product: Product,
-
     @Relation(parentColumn = "category_id", entityColumn = "id")
     val category: Category,
-
     @Relation(parentColumn = "unit_id", entityColumn = "id")
     val unit: Unit,
-
     @Relation(
         entity = Batch::class,
         parentColumn = "id",
-        entityColumn = "product_id"
+        entityColumn = "product_id",
     )
-    val batches: List<BatchWithLocation>
+    val batches: List<BatchWithLocation>,
 )
 
 data class BatchWithLocation(
     @Embedded val batch: Batch,
-
     @Relation(parentColumn = "storage_location_id", entityColumn = "id")
-    val location: StorageLocation?
+    val location: StorageLocation?,
 )

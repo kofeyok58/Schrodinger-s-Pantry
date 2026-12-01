@@ -10,8 +10,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class MainViewModel(private val repository: ProductRepository) : ViewModel() {
-
+class MainViewModel(
+    private val repository: ProductRepository,
+) : ViewModel() {
     private val _products = MutableStateFlow<List<ProductWithDetails>>(emptyList())
     val products: StateFlow<List<ProductWithDetails>> = _products.asStateFlow()
 
@@ -25,7 +26,9 @@ class MainViewModel(private val repository: ProductRepository) : ViewModel() {
     }
 
     // Фабрика нужна, чтобы передать репозиторий в ViewModel
-    class Factory(private val repository: ProductRepository) : ViewModelProvider.Factory {
+    class Factory(
+        private val repository: ProductRepository,
+    ) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(MainViewModel::class.java)) {
                 @Suppress("UNCHECKED_CAST")

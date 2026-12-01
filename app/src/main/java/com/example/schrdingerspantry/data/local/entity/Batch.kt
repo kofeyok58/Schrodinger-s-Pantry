@@ -10,9 +10,14 @@ import androidx.room.PrimaryKey
     tableName = "batches",
     foreignKeys = [
         ForeignKey(entity = Product::class, parentColumns = ["id"], childColumns = ["product_id"], onDelete = ForeignKey.CASCADE),
-        ForeignKey(entity = StorageLocation::class, parentColumns = ["id"], childColumns = ["storage_location_id"], onDelete = ForeignKey.SET_NULL)
+        ForeignKey(
+            entity = StorageLocation::class,
+            parentColumns = ["id"],
+            childColumns = ["storage_location_id"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
     ],
-    indices = [Index("product_id"), Index("storage_location_id")]
+    indices = [Index("product_id"), Index("storage_location_id")],
 )
 data class Batch(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -21,5 +26,5 @@ data class Batch(
     @ColumnInfo(name = "manufacture_date") val manufactureDate: Long?,
     @ColumnInfo(name = "expiry_date") val expiryDate: Long,
     @ColumnInfo(name = "storage_location_id") val storageLocationId: Long?,
-    val note: String?
+    val note: String?,
 )

@@ -6,13 +6,17 @@ import com.example.schrdingerspantry.data.local.entity.Product
 import com.example.schrdingerspantry.data.local.relation.ProductWithDetails
 import kotlinx.coroutines.flow.Flow
 
-class ProductRepository(private val dao: AppDao) {
-
+class ProductRepository(
+    private val dao: AppDao,
+) {
     // Получаем все продукты с партиями
     val allProducts: Flow<List<ProductWithDetails>> = dao.getAllProductsWithDetails()
 
     // Добавление нового продукта и сразу первой партии для него
-    suspend fun addProductWithFirstBatch(product: Product, batch: Batch) {
+    suspend fun addProductWithFirstBatch(
+        product: Product,
+        batch: Batch,
+    ) {
         // 1. Сохраняем продукт и получаем его новый ID
         val productId = dao.insertProduct(product)
         // 2. Привязываем партию к этому ID
